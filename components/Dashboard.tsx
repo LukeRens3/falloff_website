@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type uPlot from "uplot";
 import Chart from "./Chart";
 import RecorderChart from "./RecorderChart";
+import RadialFlow, { TrackerStrip, useTracker } from "./RadialFlow";
 import { ACTIVE_WELLS } from "@/lib/wells";
 import { getSource, type FalloffSettings } from "@/lib/falloffApi";
 import { guessPressureChannel, parseCsv, type WellData } from "@/lib/csv";
 import { interpolate, loadLastYear, type PastRun } from "@/lib/lastYear";
-import { PLANNED_SHUT_IN, SEASON_WINDOW_DAYS } from "@/lib/testPlan";
+import { OFFICIAL_SHUT_IN, PLANNED_SHUT_IN, SEASON_WINDOW_DAYS } from "@/lib/testPlan";
 import { bourdetDerivative, falloffSeries, indexAtOrBefore, lastValueAt } from "@/lib/analysis";
 
 /* ---------- formatting ---------- */
@@ -210,16 +211,22 @@ const RATE_WINDOWS = [
   { steps: 6, label: "1 hour" },
 ];
 
-type Tab = "history" | "compare" | "semilog" | "loglog";
+type Tab = "history" | "radial" | "compare" | "semilog" | "loglog";
 
-/** The saved shut-in time if it belongs to this test, otherwise the tentative plan. */
+/**
+ * The shut-in this page counts from: a time saved under Test setup this season,
+ * else the official shut-in, else the tentative plan.
+ */
 function resolveTest(settings: FalloffSettings | null) {
   const planned = new Date(PLANNED_SHUT_IN);
   const cutoff = planned.getTime() - SEASON_WINDOW_DAYS * 86400e3;
+  const official = OFFICIAL_SHUT_IN ? { shutIn: new Date(OFFICIAL_SHUT_IN.time), pressureAtShutIn: OFFICIAL_SHUT_IN.pressure, tentative: false } : null;
   if (settings && settings.shutIn.getTime() >= cutoff) {
+    // Saving the same time under Test setup records the pressure at the moment of saving, not at shut-in.
+    if (official && Math.abs(settings.shutIn.getTime() - official.shutIn.getTime()) < 60e3) return official;
     return { shutIn: settings.shutIn, pressureAtShutIn: settings.pressureAtShutIn, tentative: false };
   }
-  return { shutIn: planned, pressureAtShutIn: null, tentative: true };
+  return official ?? { shutIn: planned, pressureAtShutIn: null, tentative: true };
 }
 
 function Lane(props: { name: string; note: string; value: number | null; ghost?: number; scale: number; kind: string }) {
@@ -268,7 +275,9 @@ export default function Dashboard(props: { demo?: boolean }) {
   const [pressureName, setPressureName] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(() => {
     const fromHash = window.location.hash.slice(1);
-    return (["history", "compare", "semilog", "loglog"] as string[]).includes(fromHash) ? (fromHash as Tab) : "history";
+    return (["history", "radial", "compare", "semilog", "loglog"] as string[]).includes(fromHash)
+      ? (fromHash as Tab)
+      : "history";
   });
   const [compareMode, setCompareMode] = useState<"change" | "pressure" | "rate">("change");
   const [rateSteps, setRateSteps] = useState(1);
@@ -454,6 +463,21 @@ export default function Dashboard(props: { demo?: boolean }) {
     ];
   }, [falloff]);
 
+  // The same fall-off, handed to the radial flow tracker.
+  const liveFalloff = useMemo(() => {
+    const ref = stats?.reference ?? null;
+    return falloff && ref !== null ? { dt: falloff.dt, pressure: falloff.pressure, p0: ref } : null;
+  }, [falloff, stats]);
+  const tracker = useTracker({
+    well,
+    year: thisYear,
+    live: liveFalloff,
+    shutIn: test.shutIn,
+    tentative: test.tentative,
+    pending,
+    now,
+  });
+
   // This year's run from shut-in: hours and pressure, starting at the shut-in pressure.
   const thisRun = useMemo(() => {
     const ref = stats?.reference ?? null;
@@ -569,6 +593,7 @@ export default function Dashboard(props: { demo?: boolean }) {
     : "No pressure readings after shut-in in this date range yet.";
   const tabs: { id: Tab; label: string }[] = [
     { id: "history", label: "Pressure history" },
+    { id: "radial", label: "Radial flow" },
     ...(lastYear ? [{ id: "compare" as Tab, label: `${thisYear} vs ${lastYear.year}` }] : []),
     { id: "semilog", label: "Semi-log" },
     { id: "loglog", label: "Log-log diagnostic" },
@@ -747,6 +772,8 @@ export default function Dashboard(props: { demo?: boolean }) {
         />
       </section>
 
+      <TrackerStrip tracker={tracker} onOpen={() => setTab("radial")} />
+
       {lastYear && race && (
         <section className="card race" aria-label={`${thisYear} against ${lastYear.year}`}>
           <RecorderChart current={recorderCurrent} past={recorderPast!} center={wellLabel} />
@@ -796,10 +823,14 @@ export default function Dashboard(props: { demo?: boolean }) {
       </div>
 
       <div className={loading ? "stale" : undefined} role="tabpanel">
-        {tab !== "compare" && !data && (
+        {tab !== "compare" && tab !== "radial" && !data && (
           <div className="card empty">{loading || !ready ? "Loading fall-off data…" : "No data loaded."}</div>
         )}
-        {tab !== "compare" && data && !historyData && <div className="card empty">No readings in this date range.</div>}
+        {tab !== "compare" && tab !== "radial" && data && !historyData && (
+          <div className="card empty">No readings in this date range.</div>
+        )}
+
+        {tab === "radial" && <RadialFlow tracker={tracker} narrow={narrow} themeKey={themeKey} />}
 
         {tab === "history" && historyData && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

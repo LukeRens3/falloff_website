@@ -16,7 +16,9 @@
   --brass-dark: #9c8250;
   --series-1: #c8321f; /* red pen: this year */
   --series-2: #1f4e9c; /* blue pen */
+  --series-3: #1d7d5c; /* green pen: a third run */
   --ghost: #1f4e9c; /* last year */
+  --band: rgba(191, 163, 106, 0.28); /* shaded stretch on a chart */
   --critical: #c8321f;
   --lcd: #17201a;
   --lcd-ink: #c8f0b4;
@@ -873,6 +875,310 @@ dialog .actions {
   margin-top: 20px;
 }
 
+/* ---------- radial flow tracker ---------- */
+
+.annunciator {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px 22px;
+}
+
+.ann-panel {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--plate-edge);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #24364a, var(--plate));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 0 #0f1822;
+  flex: none;
+}
+
+.ann-lamp {
+  display: grid;
+  place-items: center;
+  width: 94px;
+  min-height: 46px;
+  padding: 4px 6px;
+  border: 1px solid #0c131b;
+  border-radius: 2px;
+  background: #121b25;
+  color: #7f93a8;
+  font-family: var(--font-head), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.ann-lamp.on {
+  background: #e0a63a;
+  color: #2a1c00;
+  box-shadow: 0 0 10px rgba(224, 166, 58, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.ann-lamp.go.on {
+  background: #5fc98a;
+  color: #06301a;
+  box-shadow: 0 0 10px rgba(95, 201, 138, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+/* flat, but not for long enough yet */
+.ann-lamp.go.half {
+  background: #1d3b2c;
+  border-color: #5fc98a;
+  color: #9be8bb;
+  animation: blink 2s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ann-lamp.go.half {
+    animation: none;
+  }
+}
+
+.ann-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ann-text h2 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ann-text p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.ann-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rf-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rf-pick .sub {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.rf-status {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rf-status-head {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+}
+
+.rf-status h3,
+.card > h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.rf-status > p {
+  max-width: 90ch;
+}
+
+.rf-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.rf-figures > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--text-primary);
+  background: #fbf8ee;
+}
+
+.rf-figures dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rf-figures dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono), monospace;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.rf-figures span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.rf-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  max-width: 110ch;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.rf-list li + li {
+  margin-top: 3px;
+}
+
+.rf-list.flags {
+  color: var(--text-primary);
+}
+
+.rf-legend {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+
+.line-key.dashed {
+  height: 0;
+  border-top: 3px dashed var(--text-primary);
+  border-radius: 0;
+}
+
+.band-key {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  background: var(--band);
+  border-left: 1.5px solid var(--brass-dark);
+  border-right: 1.5px solid var(--brass-dark);
+  flex: none;
+}
+
+.rf-read {
+  margin-top: 10px;
+  max-width: 110ch;
+  font-size: 14px;
+}
+
+.rf-table th {
+  white-space: normal;
+  min-width: 96px;
+  vertical-align: bottom;
+  line-height: 1.2;
+}
+
+/* ten columns: let the wordy cells wrap so kh and skin stay on screen */
+.rf-table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.rf-table td:first-child {
+  white-space: nowrap;
+}
+
+.rf-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 14px 24px;
+  margin-top: 8px;
+}
+
+.rf-notes strong {
+  display: block;
+  font-family: var(--font-head), sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rf-notes span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.rf-notes .rf-list {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.sum-note {
+  margin-left: 10px;
+  font-family: var(--font-body), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+
+.rf-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+  gap: 12px 16px;
+  margin-top: 14px;
+}
+
+.rf-fields input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--text-primary);
+  border-radius: 3px;
+  background: var(--surface);
+  font-family: var(--font-mono), monospace;
+  width: 100%;
+}
+
+.rf-fields small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rf-fields .btn {
+  align-self: start;
+  margin-top: 21px;
+}
+
+@media (max-width: 900px) {
+  .annunciator {
+    grid-template-columns: 1fr;
+  }
+
+  .ann-side {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
 /* ---------- phones ---------- */
 
 @media (max-width: 640px) {
@@ -1082,5 +1388,49 @@ dialog .actions {
 
   dialog .actions .btn {
     flex: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .ann-panel {
+    width: 100%;
+  }
+
+  .ann-lamp {
+    flex: 1;
+    width: auto;
+    font-size: 13px;
+  }
+
+  .ann-text h2 {
+    font-size: 21px;
+  }
+
+  .ann-side .btn {
+    flex: 1;
+    white-space: normal;
+  }
+
+  .ann-side span {
+    display: none;
+  }
+
+  .rf-figures dd {
+    font-size: 20px;
+  }
+
+  .rf-fields input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .rf-fields .btn {
+    margin-top: 0;
+    width: 100%;
+  }
+
+  .sum-note {
+    display: block;
+    margin: 2px 0 0;
   }
 }

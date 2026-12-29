@@ -1,12 +1,16 @@
 // Simulated data for local layout work only (npm run dev, then open /?demo).
 // Never reachable in a production build.
 import type { FalloffSource } from "./falloffApi";
+import { CURRENT_INJECTION } from "./testPlan";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const stamp = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 
-let shutIn = new Date(Math.floor(Date.now() / 60000) * 60000 - 2.5 * 86400e3);
+// /?demo=12 puts the simulated shut-in 12 hours ago. Plain /?demo is 60 hours.
+const asked = typeof window === "undefined" ? NaN : Number(new URLSearchParams(window.location.search).get("demo"));
+const hoursAgo = asked > 0 ? asked : 60;
+let shutIn = new Date(Math.floor(Date.now() / 60000) * 60000 - hoursAgo * 3600e3);
 const P_INJ = 4212;
 
 function noise(i: number, k: number) {
@@ -33,8 +37,11 @@ export const demoSource: FalloffSource = {
         temp = 141 + noise(i, 3) * 0.3;
         rate = 310 + noise(i, 4) * 12;
       } else {
-        // skin + wellbore storage + radial flow, roughly
-        const dp = 240 * (1 - Math.exp(-dtH / 0.05)) + 62 * Math.log10(1 + dtH / 0.02);
+        // A quick skin drop, then a derivative that climbs and levels off about a day in, like the
+        // real well. It follows equivalent time, as a fall-off after a long injection period does.
+        const tp = (shutIn.getTime() - new Date(CURRENT_INJECTION.WDW450.since).getTime()) / 3600e3;
+        const te = tp > 0 ? (tp * dtH) / (tp + dtH) : dtH;
+        const dp = 240 * (1 - Math.exp(-dtH / 0.05)) + 370 * Math.log(1 + te / 2.5);
         dhp = P_INJ - dp + noise(i, 1) * 0.6;
         whp = Math.max(0, 1180 - dp * 2.4) + noise(i, 2) * 1.5;
         temp = 141 + 9 * (1 - Math.exp(-dtH / 20)) + noise(i, 3) * 0.1;

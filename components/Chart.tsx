@@ -10,11 +10,24 @@ export interface ChartSeries {
   colorVar: string;
   /** Light wash of the series color under the line. */
   fill?: boolean;
+  /** Dashed line, for a fitted or reference line rather than readings. */
+  dash?: boolean;
 }
 
 export interface ChartMarker {
   x: number;
   label: string;
+}
+
+/** A shaded stretch of the x axis. */
+export interface ChartBand {
+  from: number;
+  to: number;
+  label: string;
+  /** Dashed edges, for a stretch that is not settled yet. */
+  dashed?: boolean;
+  /** Where the label sits, to keep it clear of the curves. Top by default. */
+  labelAt?: "top" | "bottom";
 }
 
 interface Props {
@@ -32,6 +45,8 @@ interface Props {
   compact?: boolean;
   /** Dashed vertical reference lines. */
   markers?: ChartMarker[];
+  /** Shaded x ranges, drawn under the lines. */
+  bands?: ChartBand[];
   /** Controlled x zoom. null = show everything. Leave undefined for an uncontrolled chart. */
   xRange?: [number, number] | null;
   onXRange?: (range: [number, number] | null) => void;
@@ -43,13 +58,13 @@ interface Props {
 }
 
 export default function Chart(props: Props) {
-  const { data, series, xKind, spanGaps, yLog, height, syncKey, compact, markers, xRange, themeKey, ariaLabel } = props;
+  const { data, series, xKind, spanGaps, yLog, height, syncKey, compact, markers, bands, xRange, themeKey, ariaLabel } = props;
   const hostRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<uPlot | null>(null);
   const latest = useRef(props);
   latest.current = props;
 
-  const seriesKey = series.map((s) => `${s.label}|${s.colorVar}|${s.fill ? 1 : 0}`).join(",");
+  const seriesKey = series.map((s) => `${s.label}|${s.colorVar}|${s.fill ? 1 : 0}|${s.dash ? 1 : 0}`).join(",");
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -143,6 +158,48 @@ export default function Chart(props: Props) {
       });
     };
 
+    const bandFill = ink("--band");
+    const bandEdge = ink("--brass-dark");
+    const drawBands = (u: uPlot) => {
+      const list = latest.current.bands ?? [];
+      const { min, max } = u.scales.x;
+      if (min == null || max == null) return;
+      const pr = devicePixelRatio || 1;
+      const ctx = u.ctx;
+      const top = u.bbox.top;
+      const bottom = u.bbox.top + u.bbox.height;
+      list.forEach((b) => {
+        const from = Math.max(b.from, min);
+        const to = Math.min(b.to, max);
+        if (!(to > from)) return;
+        const x0 = Math.round(u.valToPos(from, "x", true));
+        const x1 = Math.round(u.valToPos(to, "x", true));
+        ctx.save();
+        ctx.fillStyle = bandFill;
+        ctx.fillRect(x0, top, x1 - x0, bottom - top);
+        ctx.strokeStyle = bandEdge;
+        ctx.lineWidth = 1.5 * pr;
+        if (b.dashed) ctx.setLineDash([5 * pr, 4 * pr]);
+        ctx.beginPath();
+        ctx.moveTo(x0, top);
+        ctx.lineTo(x0, bottom);
+        ctx.moveTo(x1, top);
+        ctx.lineTo(x1, bottom);
+        ctx.stroke();
+        ctx.fillStyle = secondary;
+        ctx.font = `600 ${12 * pr}px ${fontFamily}`;
+        const width = ctx.measureText(b.label).width;
+        // inside the band when it fits, otherwise hanging off its left edge
+        const inside = x1 - x0 >= width + 12 * pr;
+        const roomLeft = x0 - u.bbox.left >= width + 12 * pr;
+        ctx.textAlign = inside || !roomLeft ? "left" : "right";
+        ctx.textBaseline = b.labelAt === "bottom" ? "bottom" : "top";
+        const tx = inside || !roomLeft ? x0 + 6 * pr : x0 - 6 * pr;
+        ctx.fillText(b.label, tx, b.labelAt === "bottom" ? bottom - 6 * pr : top + 6 * pr);
+        ctx.restore();
+      });
+    };
+
     const opts: uPlot.Options = {
       width: host.clientWidth || 600,
       height,
@@ -170,12 +227,14 @@ export default function Chart(props: Props) {
           stroke: colors[i],
           width: 2,
           fill: s.fill ? `${colors[i]}1f` : undefined,
+          dash: s.dash ? [8, 6] : undefined,
           spanGaps: !!spanGaps,
           points: { show: false },
         })),
       ],
       hooks: {
         setCursor: [showTip],
+        drawAxes: [drawBands],
         draw: [drawMarkers],
         setScale: [
           (u, key) => {
@@ -224,7 +283,7 @@ export default function Chart(props: Props) {
 
   useEffect(() => {
     plotRef.current?.redraw(false);
-  }, [markers]);
+  }, [markers, bands]);
 
   return <div ref={hostRef} className="chart" role="img" aria-label={ariaLabel} />;
 }
