@@ -17,7 +17,7 @@ export interface DetectionSettings {
   smoothing: number;
 }
 
-export const DEFAULT_DETECTION: DetectionSettings = { slopeTol: 0.1, minSpan: 0.3, smoothing: 0.2 };
+export const DEFAULT_DETECTION: DetectionSettings = { slopeTol: 0.3, minSpan: 0.3, smoothing: 0.2 };
 
 /** Fixed parts of the method. Shown on the page beside the adjustable ones. */
 export const METHOD = {

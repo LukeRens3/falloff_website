@@ -972,6 +972,22 @@ dialog .actions {
   gap: 12px;
 }
 
+.rf-more > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  border: 1px dashed var(--border, rgba(0, 0, 0, 0.25));
+  border-radius: 6px;
+  font-family: var(--font-head), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rf-more[open] > summary {
+  margin-bottom: 12px;
+}
+
 .rf-pick {
   display: flex;
   align-items: center;
